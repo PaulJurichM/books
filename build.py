@@ -102,8 +102,8 @@ def fig(src, caption, alt):
             + (f'<figcaption>{html.escape(caption)}</figcaption>' if caption else "") + "</figure>")
 
 
-def render(body, before_h2=""):
-    """before_h2 — html, вставляемый перед первым заголовком «## » (фото блюда перед рецептом)"""
+def render(body, before_h2="", tables=False):
+    """tables=True (tables: yes в шапке): таблицы и списки markdown; before_h2 — html, вставляемый перед первым заголовком «## » (фото блюда перед рецептом)"""
     global _FN
     notes = {}
     def grab(m):
@@ -129,6 +129,18 @@ def render(body, before_h2=""):
             paras = ["<p>" + "<br>\n".join(inline(x.strip()) for x in p.split("\n")) + "</p>"
                      for p in re.split(r"\n\s*\n", text) if p.strip()]
             out.append("<blockquote>" + "\n".join(paras) + "</blockquote>")
+        elif tables and all(x.startswith("|") for x in block.split("\n")) and "\n" in block:
+            # таблица markdown: первая строка — шапка, строка «| --- |» пропускается
+            rows = [[c.strip() for c in x.strip().strip("|").split("|")] for x in block.split("\n")
+                    if not re.fullmatch(r"\|?[\s:|-]+\|?", x.strip())]
+            head = "".join(f"<th>{inline(c)}</th>" for c in rows[0])
+            trs = "".join("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>" for r in rows[1:])
+            out.append(f'<div class="tbl"><table><thead><tr>{head}</tr></thead><tbody>{trs}</tbody></table></div>')
+        elif tables and all(re.match(r"(- |\d+\. )", x) for x in block.split("\n")) and re.match(r"(- |1\. )", block):
+            # список: «- » — маркированный, «1. » — нумерованный
+            tag = "ul" if block.startswith("- ") else "ol"
+            items = "".join(f"<li>{inline(re.sub(r'^(- |\d+\. )', '', x).strip())}</li>" for x in block.split("\n"))
+            out.append(f'<{tag} class="list">{items}</{tag}>')
         elif "\n" in block:
             lines = "<br>\n".join(inline(x.strip()) for x in block.split("\n"))
             out.append(f'<p class="verse">{lines}</p>')
@@ -292,6 +304,8 @@ def toc(works, prefix, cls=""):
         for w in works:
             if w["nonum"]:  # пролог, эпилог: строка без номера, нумерация не сдвигается
                 flush()
+                if w["part"]:  # приложение: подзаголовок раздела над строками без номера
+                    out.append(f'<h3 class="part">{html.escape(w["part"])}</h3>')
                 out.append(f'<ul class="{(cls + " nonum").strip()}"><li>{li(w)}</li></ul>')
                 continue
             if w["part"]:
@@ -351,7 +365,7 @@ def main():
                           "body": body, "min": minutes(body), "pic": pic, "dish": dish,
                           "caption": meta.get("caption", ""), "caption_dish": meta.get("caption_dish", ""),
                           "section": bool(meta.get("section", "")),
-                          "part": meta.get("part", ""), "nonum": bool(meta.get("nonum", "")), "url": meta.get("url", ""),
+                          "part": meta.get("part", ""), "tables": bool(meta.get("tables", "")), "nonum": bool(meta.get("nonum", "")), "url": meta.get("url", ""),
                           "alias": meta.get("alias", ""), "written": meta.get("written", ""), "revised": meta.get("revised", ""), "until": meta.get("until", "")})
         theme = os.path.exists(os.path.join(p, "theme.mp3"))  # главная тема цикла (Suno)
         cover = os.path.exists(os.path.join(p, "cover.jpg"))  # обложка плитки (make_covers.py)
@@ -577,7 +591,7 @@ def main():
                     + (f'<figure><img src="{w["pic"]}" alt="{html.escape(w["caption"] or "Иллюстрация к рассказу «" + w["title"] + "»")}" loading="lazy">'
                        + (f'<figcaption>{html.escape(w["caption"])}</figcaption>' if w["caption"] else "") + "</figure>"
                        if w["pic"] else "")
-                    + f'{render(w["body"], fig(w["dish"], w["caption_dish"], "Блюдо из рассказа «" + w["title"] + "»"))}{"" if c["sign"] == "last" and nxt else signature(w["written"], w["revised"], w["until"])}</article>{nav}')
+                    + f'{render(w["body"], fig(w["dish"], w["caption_dish"], "Блюдо из рассказа «" + w["title"] + "»"), w["tables"])}{"" if c["sign"] == "last" and nxt else signature(w["written"], w["revised"], w["until"])}</article>{nav}')
             short = c["short"] or c["title"].partition(". ")[0]
             wtitle = (f'{w["title"]} — {AUTHOR}' if w["title"] == short
                       else f'{w["title"]} — {short} — {AUTHOR}')

@@ -209,3 +209,10 @@ main.wide .hero{max-width:36rem}
   .sh h2{font-size:1.2rem}
 }
 [hidden]{display:none!important}
+
+article .tbl{overflow-x:auto;margin:1.2rem 0}
+article table{border-collapse:collapse;width:100%;font-size:.9em;line-height:1.4}
+article th,article td{border-bottom:1px solid rgba(127,127,127,.35);padding:.4rem .5rem;text-align:left;vertical-align:top}
+article th{font-weight:600}
+article ul.list,article ol.list{margin:.8rem 0 1rem 1.4em;padding:0}
+article ul.list li,article ol.list li{margin:0 0 .35rem}
