@@ -4,7 +4,7 @@
 Новый рассказ: положить .md в папку сборника (номер в имени файла задаёт порядок)
 и запустить  python3 build.py
 """
-import datetime, html, json, os, re, shutil
+import datetime, html, json, math, os, re, shutil
 
 SRC, OUT = "content", "docs"
 AUTHOR = "Павел Юрич"
@@ -252,6 +252,10 @@ def page(title, content, root, crumbs="", wide=False, url=None, desc="", image="
 </html>
 """
 
+PIN = ('<svg class="i-pin" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">'
+       '<path d="M12 2.5c-3.9 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3.1-6.9-7-6.9z" '
+       'fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="9.4" r="2.4" fill="currentColor"/></svg>')
+
 PERSON = {"@type": "Person", "name": AUTHOR, "alternateName": "Павел Мальков", "url": "https://malari.me/"}
 
 
@@ -336,6 +340,86 @@ def toc(works, prefix, cls=""):
     return f'<ul class="{cc}">' + "\n".join(out) + "</ul>"
 
 
+def map_page(c):
+    """Страница «Карта» сборника: подложка map.svg, точки из map.json, карточки рассказов
+    (фото места, фото блюда, ссылка). Без JS карточки идут списком под картой."""
+    m = c["map"]
+    f = m["frame"]
+    lon0, lon1, lat0, lat1, W = f["lon0"], f["lon1"], f["lat0"], f["lat1"], f["width"]
+    cosm = math.cos(math.radians((lat0 + lat1) / 2))
+    K = W / ((lon1 - lon0) * cosm)
+    def xy(lon, lat):
+        return (lon - lon0) * K * cosm, (lat1 - lat) * K
+    num = {w["slug"]: i + 1 for i, w in enumerate(x for x in c["works"] if not x["url"])}
+    byslug = {w["slug"]: w for w in c["works"]}
+    pts = []
+    for s in m["stories"]:
+        if s["slug"] not in byslug:
+            continue
+        x, y = xy(s["lon"], s["lat"])
+        pts.append(dict(s, x=x, y=y, n=num.get(s["slug"], 0), w=byslug[s["slug"]]))
+    pts.sort(key=lambda s: s["n"])
+    # близкие точки (Тбилиси, Ахалцихе…) раздвигаем по кругу и ведём к месту тонкой линией
+    R, groups = 12, []
+    for s in pts:
+        g = next((g for g in groups if any(math.hypot(s["x"] - t["x"], s["y"] - t["y"]) < 2.2 * R for t in g)), None)
+        (g.append(s) if g else groups.append([s]))
+    for g in groups:
+        if len(g) == 1:
+            g[0]["px"], g[0]["py"] = g[0]["x"], g[0]["y"]
+            continue
+        cx, cy = sum(t["x"] for t in g) / len(g), sum(t["y"] for t in g) / len(g)
+        rr = R * (1.25 if len(g) == 2 else 1.6)
+        for i, t in enumerate(g):
+            a = -math.pi / 2 + 2 * math.pi * i / len(g) + (math.pi / 2 if len(g) == 2 else 0)
+            t["px"], t["py"] = cx + rr * math.cos(a), cy + rr * math.sin(a)
+    marks = []
+    for s in pts:
+        for r in s.get("route", []):  # откуда / куда: пунктир и подпись
+            rx, ry = xy(r["lon"], r["lat"])
+            marks.append(f'<g class="rt" data-s="{s["slug"]}"><path d="M{s["px"]:.1f},{s["py"]:.1f}L{rx:.1f},{ry:.1f}"/>'
+                         f'<circle cx="{rx:.1f}" cy="{ry:.1f}" r="4"/>'
+                         f'<text x="{rx + 8:.0f}" y="{ry + 4:.0f}">{html.escape(r["label"])}</text></g>')
+    for s in pts:
+        lead = (f'<path class="ld" d="M{s["x"]:.1f},{s["y"]:.1f}L{s["px"]:.1f},{s["py"]:.1f}"/>'
+                f'<circle class="dot" cx="{s["x"]:.1f}" cy="{s["y"]:.1f}" r="2"/>'
+                if (s["px"], s["py"]) != (s["x"], s["y"]) else "")
+        marks.append(f'<a class="pin" href="#{s["slug"]}" data-s="{s["slug"]}" aria-label="{s["n"]}. '
+                     f'{html.escape(s["w"]["title"])} — {html.escape(s["place"])}">{lead}'
+                     f'<circle cx="{s["px"]:.1f}" cy="{s["py"]:.1f}" r="{R - 2}"/>'
+                     f'<text x="{s["px"]:.1f}" y="{s["py"] + 4:.1f}">{s["n"]}</text></a>')
+    svg = m["svg"].replace("</svg>", '<g class="marks">' + "".join(marks) + "</g></svg>")
+    cards, items = [], []
+    for s in pts:
+        w = s["w"]
+        where = s["place"] if s["place"] == s["region"] else f'{s["place"]}, {s["region"]}'
+        figs = "".join(
+            f'<figure><img src="{src}" alt="{html.escape(alt)}" loading="lazy">'
+            f'<figcaption>{html.escape(cap)}</figcaption></figure>'
+            for src, cap, alt in ((w["pic"], w["caption"], where), (w["dish"], w["caption_dish"], s["dish"])) if src)
+        cards.append(f'<section class="mc" id="{s["slug"]}" data-s="{s["slug"]}">'
+                     f'<button class="mx" type="button" aria-label="Закрыть">×</button>'
+                     f'<p class="mk">№ {s["n"]} · {html.escape(where)}</p>'
+                     f'<h2><a href="{w["slug"]}.html">{html.escape(w["title"])}</a></h2>'
+                     f'<p class="ma">{html.escape(s["about"])}</p>'
+                     f'<div class="mf">{figs}</div>'
+                     f'<p class="md">На столе: {html.escape(s["dish"])}</p>'
+                     f'<p class="mr"><a href="{w["slug"]}.html">Читать рассказ →</a>'
+                     f'<span class="min">{w["min"]} мин</span></p></section>')
+        items.append(f'<li><a href="#{s["slug"]}" data-s="{s["slug"]}"><span class="mn">{s["n"]}</span>'
+                     f'<span class="mt">{html.escape(w["title"])}</span>'
+                     f'<span class="mp">{html.escape(where)}</span></a></li>')
+    return (f'<h1>{html.escape(m.get("title", "Карта"))}</h1>'
+            f'<p class="mlead">{html.escape(m.get("intro", ""))}</p>'
+            f'<div class="mapwrap"><div class="mapbox" id="mapbox">{svg}</div>'
+            f'<div class="mcards" id="mcards"><p class="mhint">Выберите точку на карте или рассказ в списке.</p>'
+            + "".join(cards) + '</div></div>'
+            f'<h2 class="mlh">Все места</h2><ol class="mlist">' + "".join(items) + "</ol>"
+            '<p class="msrc">Границы регионов: geoBoundaries (CC BY 4.0), реки и соседние страны: Natural Earth. '
+            'Карта схематическая.</p>'
+            '<script src="../assets/map.js"></script>')
+
+
 def main():
     shutil.rmtree(OUT, ignore_errors=True)
     os.makedirs(OUT)
@@ -375,7 +459,12 @@ def main():
         if cover:
             os.makedirs(f"{OUT}/{slug}", exist_ok=True)
             shutil.copy(os.path.join(p, "cover.jpg"), f"{OUT}/{slug}/cover.jpg")
-        cols.append({"slug": slug, "title": cmeta.get("title", d), "about": cbody, "works": works,
+        # карта сборника: map.json (точки рассказов) + map.svg (подложка, см. make_map.py)
+        smap = None
+        if os.path.exists(os.path.join(p, "map.json")) and os.path.exists(os.path.join(p, "map.svg")):
+            smap = json.load(open(os.path.join(p, "map.json"), encoding="utf-8"))
+            smap["svg"] = open(os.path.join(p, "map.svg"), encoding="utf-8").read()
+        cols.append({"slug": slug, "title": cmeta.get("title", d), "about": cbody, "works": works, "map": smap,
                      "theme": theme, "cover": cover, "desc": cmeta.get("description", ""),
                      # место на главной (см. SHELVES) и подпись плитки
                      "shelf": cmeta.get("shelf", ""), "place": float(cmeta.get("place", "0") or 0),
@@ -541,7 +630,18 @@ def main():
     for c in cols:
         os.makedirs(f"{OUT}/{c['slug']}", exist_ok=True)
         about = render(c["about"]) if c["about"] else ""
-        body = f'<h1>{html.escape(c["title"])}</h1>{theme(c, "Включите перед чтением — как заставку сериала")}{about}{toc(c["works"], "", "toc")}'
+        mapl = ""
+        if c["map"]:
+            mapl = ('<a class="maplink" href="map.html">' + PIN
+                    + f'<span><b>Карта сборника</b><small>{plural(len(c["map"]["stories"]), ("место", "места", "мест"))}: фото, блюда, ссылки на рассказы</small></span></a>')
+            mcrumbs = (f'<p class="crumbs"><a href="../">Все сборники</a> · '
+                       f'<a href="./">{html.escape(c["title"])}</a></p>')
+            open(f"{OUT}/{c['slug']}/map.html", "w", encoding="utf-8").write(
+                page(f'Карта — {c["title"]} — {AUTHOR}', map_page(c), "../", mcrumbs, wide=True,
+                     url=f"{c['slug']}/map.html", hidden=c["hidden"],
+                     desc=f'Карта сборника «{c["title"]}»: где происходят рассказы, фото мест и блюд.',
+                     image=f"{c['slug']}/cover.jpg" if c["cover"] else ""))
+        body = f'<h1>{html.escape(c["title"])}</h1>{theme(c, "Включите перед чтением — как заставку сериала")}{about}{mapl}{toc(c["works"], "", "toc")}'
         crumbs = '<p class="crumbs"><a href="../">Все сборники</a></p>'
         cdesc = c["desc"] or ((snippet(c["about"], 200) or plain(blurb(c["about"]))) if c["about"] else "")
         cdesc = cdesc or f"Сборник прозы Павла Юрича «{c['title']}». Читать бесплатно."
@@ -574,7 +674,14 @@ def main():
                         f'<link rel="canonical" href="{to}"><title>{html.escape(c["title"])}</title>'
                         f'<p><a href="{to}">Страница переехала</a></p></html>')
         reads = [w for w in c["works"] if not w["url"]]
+        onmap = {s["slug"]: s for s in c["map"]["stories"]} if c["map"] else {}
         for i, w in enumerate(reads):
+            s = onmap.get(w["slug"])
+            here = ""
+            if s:
+                where = s["place"] if s["place"] == s["region"] else f'{s["place"]}, {s["region"]}'
+                here = (f'<p class="onmap"><a href="map.html#{w["slug"]}">{PIN}'
+                        f'<span>На карте сборника<small>{html.escape(where)}</small></span></a></p>')
             prev = reads[i - 1] if i else None
             nxt = reads[i + 1] if i + 1 < len(reads) else None
             nav = '<nav class="pn">'
@@ -591,7 +698,7 @@ def main():
                     + (f'<figure><img src="{w["pic"]}" alt="{html.escape(w["caption"] or "Иллюстрация к рассказу «" + w["title"] + "»")}" loading="lazy">'
                        + (f'<figcaption>{html.escape(w["caption"])}</figcaption>' if w["caption"] else "") + "</figure>"
                        if w["pic"] else "")
-                    + f'{render(w["body"], fig(w["dish"], w["caption_dish"], "Блюдо из рассказа «" + w["title"] + "»"), w["tables"])}{"" if c["sign"] == "last" and nxt else signature(w["written"], w["revised"], w["until"])}</article>{nav}')
+                    + f'{render(w["body"], fig(w["dish"], w["caption_dish"], "Блюдо из рассказа «" + w["title"] + "»"), w["tables"])}{"" if c["sign"] == "last" and nxt else signature(w["written"], w["revised"], w["until"])}{here}</article>{nav}')
             short = c["short"] or c["title"].partition(". ")[0]
             wtitle = (f'{w["title"]} — {AUTHOR}' if w["title"] == short
                       else f'{w["title"]} — {short} — {AUTHOR}')
