@@ -118,6 +118,12 @@ def render(body, before_h2="", tables=False):
             continue
         if block.strip() in ("⁂", "* * *"):
             out.append('<p class="sep">⁂</p>')
+        elif block.startswith("### "):
+            out.append(f"<h3>{html.escape(block[4:].strip())}</h3>")
+        elif re.fullmatch(r"!\[([^\]]*)\]\(([^)\s]+)\)", block.strip()):
+            # картинка внутри текста: «![подпись](images/файл.jpg)» отдельным абзацем
+            m = re.fullmatch(r"!\[([^\]]*)\]\(([^)\s]+)\)", block.strip())
+            out.append(fig(m.group(2), m.group(1), m.group(1)))
         elif block.startswith("## "):
             if before_h2:
                 out.append(before_h2)

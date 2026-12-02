@@ -34,6 +34,8 @@ article blockquote p{text-indent:0;margin:0 0 .5rem}
 article blockquote+p{text-indent:0}
 article h2+blockquote{margin:0 0 1.6rem 30%;font-size:.9em;color:var(--soft)}
 article h2+blockquote p{margin:0}
+article h3{font-size:1.12rem;font-weight:700;margin:2.2rem 0 .7rem;line-height:1.3}
+article h3+p, article h3+blockquote+p, article blockquote+p.src{text-indent:0}
 article p.verse{text-indent:0;margin:1.1rem 0 1.1rem 1.6em;font-style:italic}
 article.plain p{text-indent:0;margin:0 0 1rem}
 .meta{text-indent:0!important}
