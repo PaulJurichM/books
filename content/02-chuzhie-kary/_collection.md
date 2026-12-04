@@ -6,4 +6,5 @@ place: 1
 kind: цикл
 unit: рассказ
 years: Древний Рим
+paid: yes
 ---

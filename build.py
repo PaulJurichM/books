@@ -36,6 +36,28 @@ UNITS = {"рассказ": ("рассказ", "рассказа", "расска�
          "глава": ("глава", "главы", "глав"), "дело": ("дело", "дела", "дел")}
 EXTRA = ("От автора", "Предисловие", "Послесловие")  # не считаются в числе текстов
 
+# Платные книги (Лаборатория BAbook). В _collection.md:
+#   babook: https://babook.org/lab/products/…  — книга вышла на BAbook;
+#   paid: yes (без babook)                      — книга готовится к выходу, на сайте «скоро на BAbook».
+# На открытом сайте у платной книги ознакомительный фрагмент: первые тексты по порядку, примерно
+# FRAGMENT объёма по словам (как у Литреса — не больше четверти книги), всегда целыми главами.
+# «fragment: N» в _collection.md задаёт число открытых текстов вручную. Остальные главы на сайте —
+# заглушки со ссылкой на BAbook (старые ссылки не ломаются).
+# Полная версия собирается по скрытому адресу <сборник>-<FULL_KEY>/ (noindex, нет на главной,
+# в карте сайта и RSS). Все такие ссылки собраны на скрытой странице svoim-<FULL_KEY>.html.
+FRAGMENT = 0.2
+FULL_KEY = "i0ha8mg7"
+BABOOK_AUTHOR = "https://babook.org/lab/authors/1292"
+# блок «Если понравилось» в конце бесплатных текстов: полка сборника → платные книги (по порядку)
+RECOMMEND = {
+    "history": ("tiflisskie-dnevniki", "pitomnik", "chiatura"),
+    "oxford": ("tiflisskie-dnevniki", "pitomnik", "chiatura"),
+    "homage": ("tiflisskie-dnevniki", "chiatura", "pitomnik"),
+    "dark": ("pitomnik", "chiatura", "kurs-lecheniya-24-dnya"),
+    "home": ("tiflisskie-dnevniki", "pitomnik", "chiatura"),
+    "": ("pitomnik", "tiflisskie-dnevniki", "chiatura"),
+}
+
 
 def read(path):
     raw = open(path, encoding="utf-8").read()
@@ -292,10 +314,14 @@ def write_feed(items, limit=30):
         + "".join(rows) + "</channel></rss>\n")
 
 
-def toc(works, prefix, cls=""):
+def toc(works, prefix, cls="", locked=()):
     """Оглавление сборника. Если в сборнике есть разделы (section в шапке файла),
-    рассказы идут вложенным списком под своим разделом и без номеров."""
+    рассказы идут вложенным списком под своим разделом и без номеров.
+    locked — слаги глав платной книги вне ознакомительного фрагмента."""
     def li(w):
+        if w["slug"] in locked:
+            return (f'<a class="locked" href="{prefix}{w["slug"]}.html">{html.escape(w["title"])}</a>'
+                    f'<span class="min">BAbook</span>')
         if w["url"]:  # внешняя ссылка (хронотопы): открывается в новой вкладке
             return (f'<a href="{html.escape(w["url"])}" target="_blank" rel="noopener">'
                     f'{html.escape(w["title"])}</a><span class="min">↗</span>')
@@ -452,7 +478,7 @@ def main():
             dish = next((f"images/{wslug}-dish{e}" for e in (".jpg", ".png", ".webp")
                          if os.path.exists(os.path.join(p, "images", wslug + "-dish" + e))), "")
             works.append({"slug": wslug, "title": meta.get("title", f),
-                          "body": body, "min": minutes(body), "pic": pic, "dish": dish,
+                          "body": body, "min": minutes(body), "words": len(body.split()), "pic": pic, "dish": dish,
                           "caption": meta.get("caption", ""), "caption_dish": meta.get("caption_dish", ""),
                           "section": bool(meta.get("section", "")),
                           "part": meta.get("part", ""), "tables": bool(meta.get("tables", "")), "nonum": bool(meta.get("nonum", "")), "url": meta.get("url", ""),
@@ -470,7 +496,11 @@ def main():
         if os.path.exists(os.path.join(p, "map.json")) and os.path.exists(os.path.join(p, "map.svg")):
             smap = json.load(open(os.path.join(p, "map.json"), encoding="utf-8"))
             smap["svg"] = open(os.path.join(p, "map.svg"), encoding="utf-8").read()
-        cols.append({"slug": slug, "title": cmeta.get("title", d), "about": cbody, "works": works, "map": smap,
+        cols.append({"slug": slug, "dir": d, "title": cmeta.get("title", d), "about": cbody,
+                     # платная книга: babook — ссылка на BAbook, paid: yes — скоро на BAbook
+                     "babook": cmeta.get("babook", ""),
+                     "paid": bool(cmeta.get("babook", "") or cmeta.get("paid", "")),
+                     "fragment": int(cmeta.get("fragment", "0") or 0), "mirror": "", "works": works, "map": smap,
                      "theme": theme, "cover": cover, "desc": cmeta.get("description", ""),
                      # место на главной (см. SHELVES) и подпись плитки
                      "shelf": cmeta.get("shelf", ""), "place": float(cmeta.get("place", "0") or 0),
@@ -487,12 +517,39 @@ def main():
                      # short: имя для карточек «Нового» и ленты, если название с точкой — не «Имя. Подзаголовок»
                      "short": cmeta.get("short", "")})
 
+    # платные книги: ознакомительный фрагмент на открытом сайте и полная копия по скрытому адресу
+    for c in list(cols):
+        reads = [w for w in c["works"] if not w["url"]]
+        c["open"] = {w["slug"] for w in reads}
+        if not c["paid"]:
+            continue
+        if c["fragment"]:
+            n = c["fragment"]
+        else:
+            total, acc, n = sum(w["words"] for w in reads), 0, 0
+            for w in reads:
+                if n and acc + w["words"] > total * FRAGMENT:
+                    break
+                acc, n = acc + w["words"], n + 1
+        c["open"] = {w["slug"] for w in reads[:n]}
+        m = dict(c, slug=f'{c["slug"]}-{FULL_KEY}', hidden=True, paid=False, babook="", mirror=c["slug"],
+                 works=[dict(w, alias="") for w in c["works"]], open={w["slug"] for w in reads})
+        c["full"] = m["slug"]
+        for x in ("images", "cover.jpg"):
+            src = f"{OUT}/{c['slug']}/{x}"
+            if os.path.isdir(src):
+                shutil.copytree(src, f"{OUT}/{m['slug']}/{x}")
+            elif os.path.exists(src):
+                os.makedirs(f"{OUT}/{m['slug']}", exist_ok=True)
+                shutil.copy(src, f"{OUT}/{m['slug']}/{x}")
+        cols.append(m)
+    by_slug = {c["slug"]: c for c in cols}
+
     # главная тема цикла: копия трека и плеер на страницах сборника
     for c in cols:
         if c["theme"]:
-            d = next(x for x in os.listdir(SRC) if re.sub(r"^\d+-", "", x) == c["slug"])
             os.makedirs(f"{OUT}/{c['slug']}", exist_ok=True)
-            shutil.copy(os.path.join(SRC, d, "theme.mp3"), f"{OUT}/{c['slug']}/theme.mp3")
+            shutil.copy(os.path.join(SRC, c["dir"], "theme.mp3"), f"{OUT}/{c['slug']}/theme.mp3")
 
     def theme(c, note):
         if not c["theme"]:
@@ -536,7 +593,7 @@ def main():
     for c in shown:
         if c["nofresh"]:
             continue
-        reads = [w for w in c["works"] if not w["url"]]
+        reads = [w for w in c["works"] if not w["url"] and w["slug"] in c["open"]]
         if not reads:
             continue
         dated = [(published.get(f'{c["slug"]}/{w["slug"]}', today), i, w) for i, w in enumerate(reads)]
@@ -562,7 +619,9 @@ def main():
         badges = ""
         if chips:
             badges = ((f'<span class="ty">{html.escape(c["years"])}</span>' if c["years"] else "")
-                      + ('<span class="tnew">новое</span>' if c["slug"] in fresh_slugs else ""))
+                      + ('<span class="tnew">новое</span>' if c["slug"] in fresh_slugs else "")
+                      + ('<span class="tbb">на BAbook</span>' if c["babook"] else
+                         '<span class="tbb soon">скоро на BAbook</span>' if c["paid"] else ""))
             badges = f'<span class="tch">{badges}</span>' if badges else ""
         play = (f'<button class="tplay" type="button" data-src="{c["slug"]}/theme.mp3" aria-pressed="false" '
                 f'aria-label="Главная тема «{html.escape(name)}»" title="Главная тема цикла">{PLAY}</button>'
@@ -592,6 +651,15 @@ def main():
                       f'<span class="fw">{html.escape(what)}</span></span></a>')
 
     shelves, chips = [], []
+    bb = [c for c in shown if c["babook"]]
+    if bb:  # витрина: книги, которые уже вышли в Лаборатории BAbook
+        chips.append('<a class="chip" href="#sh-babook">На BAbook</a>')
+        shelves.append('<section class="sh" id="sh-babook"><div class="shh"><h2>На BAbook</h2>'
+                       f'<span class="shn">{plural(len(bb), ("книга", "книги", "книг"))}</span></div>'
+                       '<p class="shd">Мои книги в Лаборатории BAbook. Здесь, на сайте, — начало каждой, '
+                       'примерно пятая часть; целиком — там. Покупка, отзыв или репост — лучший способ '
+                       f'поддержать автора. <a href="{BABOOK_AUTHOR}" target="_blank" rel="noopener">Все книги на BAbook ↗</a></p>'
+                       '<div class="shelf row">' + "\n".join(tile(c) for c in bb) + '</div></section>')
     for sid, sname, sdesc in SHELVES:
         cs = sorted((c for c in shown if c["shelf"] == sid), key=lambda c: c["place"])
         if not cs:
@@ -614,7 +682,8 @@ def main():
 
     parts = ['<section class="hero"><h1>Проза</h1>'
              '<p>Сборники повестей и рассказов. Читать можно бесплатно и без регистрации, '
-             'с телефона или с большого экрана, при свете и в темноте.</p></section>',
+             'с телефона или с большого экрана, при свете и в темноте. У книг, которые выходят '
+             'в Лаборатории BAbook, здесь открыто начало, а целиком они — там.</p></section>',
              '<section class="fresh" aria-labelledby="fresh-h"><h2 class="kick" id="fresh-h">Новое на сайте</h2>'
              '<div class="fr">' + "\n".join(fcards) + '</div></section>',
              '<div class="bar"><nav class="chips" id="chips" aria-label="Полки">' + "".join(chips) + '</nav>'
@@ -630,6 +699,38 @@ def main():
              "истории об инспекторе Морсе, хоррор, проза о Грузии. Читать бесплатно, без регистрации.",
         ld={"@context": "https://schema.org", "@type": "WebSite", "name": SITE, "inLanguage": "ru",
             "author": PERSON}))
+
+    def cta(c, end=False):
+        """Плашка платной книги: в начале и в конце оглавления, в конце фрагмента и на заглушках глав."""
+        if c["babook"]:
+            head = "Продолжение — на BAbook" if end else "Ознакомительный фрагмент"
+            text = ("" if end else "Здесь открыто начало книги, примерно пятая часть. ") + (
+                "Целиком книга — в Лаборатории BAbook. Покупка там — лучший способ сказать мне спасибо "
+                "и дать писать дальше; отзыв и репост тоже очень помогают.")
+            btn = (f'<a class="bbtn" href="{html.escape(c["babook"])}" target="_blank" rel="noopener">'
+                   'Читать целиком на BAbook</a>')
+        else:
+            head = "Скоро на BAbook"
+            text = ("Книга готовится к выходу в Лаборатории BAbook. "
+                    + ("Здесь открыто её начало, примерно пятая часть." if not end else
+                       "Пока здесь только начало — продолжение появится там."))
+            btn = (f'<a class="bbtn ghost" href="{BABOOK_AUTHOR}" target="_blank" rel="noopener">'
+                   'Мои книги на BAbook</a>')
+        return f'<aside class="bbox"><p class="bh">{head}</p><p>{text}</p>{btn}</aside>'
+
+    def rec(c, prefix="../"):
+        """«Если понравилось»: до трёх книг с BAbook по полке бесплатного сборника."""
+        picks = [by_slug[s] for s in RECOMMEND.get(c["shelf"], RECOMMEND[""])
+                 if s in by_slug and by_slug[s]["babook"] and s != c["slug"]][:3]
+        if not picks:
+            return ""
+        cards = "".join(
+            f'<a class="rc" href="{prefix}{x["slug"]}/"><span class="rci">{cover_html(x, x["title"]).replace(chr(34) + x["slug"] + "/", chr(34) + prefix + x["slug"] + "/")}</span>'
+            f'<span class="rct">{html.escape(x["title"].partition(". ")[0])}</span></a>' for x in picks)
+        return ('<aside class="rec"><p class="bh">Если понравилось</p>'
+                '<p>Мои книги в Лаборатории BAbook: начало можно прочитать здесь, на сайте, '
+                'а целиком — там. Каждая покупка помогает мне писать дальше.</p>'
+                f'<div class="rcs">{cards}</div></aside>')
 
     # сборники и рассказы
     feed = []
@@ -647,7 +748,10 @@ def main():
                      url=f"{c['slug']}/map.html", hidden=c["hidden"],
                      desc=f'Карта сборника «{c["title"]}»: где происходят рассказы, фото мест и блюд.',
                      image=f"{c['slug']}/cover.jpg" if c["cover"] else ""))
-        body = f'<h1>{html.escape(c["title"])}</h1>{theme(c, "Включите перед чтением — как заставку сериала")}{about}{mapl}{toc(c["works"], "", "toc")}'
+        locked = {w["slug"] for w in c["works"] if not w["url"]} - c["open"]
+        box = cta(c) if c["paid"] else ""
+        body = (f'<h1>{html.escape(c["title"])}</h1>{theme(c, "Включите перед чтением — как заставку сериала")}{about}{box}{mapl}'
+                f'{toc(c["works"], "", "toc", locked)}' + (cta(c, True) if c["paid"] else ""))
         crumbs = '<p class="crumbs"><a href="../">Все сборники</a></p>'
         cdesc = c["desc"] or ((snippet(c["about"], 200) or plain(blurb(c["about"]))) if c["about"] else "")
         cdesc = cdesc or f"Сборник прозы Павла Юрича «{c['title']}». Читать бесплатно."
@@ -655,7 +759,7 @@ def main():
             page(f'{c["title"]} — {AUTHOR}', body, "../", crumbs, url=f"{c['slug']}/index.html", hidden=c["hidden"],
                  desc=cdesc, image=f"{c['slug']}/cover.jpg" if c["cover"] else "",
                  ld={"@context": "https://schema.org", "@type": "Book", "name": c["title"],
-                     "inLanguage": "ru", "author": PERSON, "isAccessibleForFree": True}))
+                     "inLanguage": "ru", "author": PERSON, "isAccessibleForFree": not c["paid"]}))
         # старые адреса (сборник раньше был отдельным): страницы-переадресации
         alias = ""
         for w in c["works"]:
@@ -680,6 +784,7 @@ def main():
                         f'<link rel="canonical" href="{to}"><title>{html.escape(c["title"])}</title>'
                         f'<p><a href="{to}">Страница переехала</a></p></html>')
         reads = [w for w in c["works"] if not w["url"]]
+        last_open = max((i for i, w in enumerate(reads) if w["slug"] in c["open"]), default=-1)
         onmap = {s["slug"]: s for s in c["map"]["stories"]} if c["map"] else {}
         for i, w in enumerate(reads):
             s = onmap.get(w["slug"])
@@ -690,25 +795,43 @@ def main():
                         f'<span>На карте сборника<small>{html.escape(where)}</small></span></a></p>')
             prev = reads[i - 1] if i else None
             nxt = reads[i + 1] if i + 1 < len(reads) else None
+            crumbs = (f'<p class="crumbs"><a href="../">Все сборники</a> · '
+                      f'<a href="./">{html.escape(c["title"])}</a></p>')
+            short = c["short"] or c["title"].partition(". ")[0]
+            key = f'{c["slug"]}/{w["slug"]}'
+            if w["slug"] not in c["open"]:
+                # глава платной книги вне фрагмента: заглушка со ссылкой на BAbook (закрыта от поиска)
+                stub = (f'<article><h1>{html.escape(w["title"])}</h1>'
+                        f'<p class="meta">{AUTHOR} · «{html.escape(c["title"])}»</p>{cta(c, True)}</article>'
+                        f'<nav class="pn"><a class="prev" href="{reads[last_open]["slug"]}.html"><small>Последняя открытая глава</small>'
+                        f'{html.escape(reads[last_open]["title"])}</a>'
+                        f'<a class="next" href="./"><small>Оглавление</small>{html.escape(c["title"])}</a></nav>')
+                open(f"{OUT}/{c['slug']}/{w['slug']}.html", "w", encoding="utf-8").write(
+                    page(f'{w["title"]} — {short} — {AUTHOR}', stub, "../", crumbs, url=key + ".html", hidden=True,
+                         desc=f'«{c["title"]}» целиком — в Лаборатории BAbook.'))
+                continue
+            if c["paid"] and i == last_open:
+                nxt = None
             nav = '<nav class="pn">'
             nav += (f'<a class="prev" href="{prev["slug"]}.html"><small>Назад</small>{html.escape(prev["title"])}</a>'
                     if prev else '<span></span>')
             nav += (f'<a class="next" href="{nxt["slug"]}.html"><small>Дальше</small>{html.escape(nxt["title"])}</a>'
-                    if nxt else f'<a class="next" href="./"><small>Конец сборника</small>К оглавлению</a>')
+                    if nxt else f'<a class="next" href="./"><small>{"Конец фрагмента" if c["paid"] else "Конец сборника"}</small>К оглавлению</a>')
             nav += "</nav>"
-            crumbs = (f'<p class="crumbs"><a href="../">Все сборники</a> · '
-                      f'<a href="./">{html.escape(c["title"])}</a></p>')
+            tail = ""
+            if c["paid"] and i == last_open:
+                tail = cta(c, True)
+            elif not c["paid"] and not c["hidden"] and (c["kind"] != "роман" or not nxt):
+                tail = rec(c)
             body = (f'<article><h1>{html.escape(w["title"])}</h1>'
                     f'<p class="meta">{AUTHOR} · около {w["min"]} мин чтения</p>'
                     + theme(c, "Заставка")
                     + (f'<figure><img src="{w["pic"]}" alt="{html.escape(w["caption"] or "Иллюстрация к рассказу «" + w["title"] + "»")}" loading="lazy">'
                        + (f'<figcaption>{html.escape(w["caption"])}</figcaption>' if w["caption"] else "") + "</figure>"
                        if w["pic"] else "")
-                    + f'{render(w["body"], fig(w["dish"], w["caption_dish"], "Блюдо из рассказа «" + w["title"] + "»"), w["tables"])}{"" if c["sign"] == "last" and nxt else signature(w["written"], w["revised"], w["until"])}{here}</article>{nav}')
-            short = c["short"] or c["title"].partition(". ")[0]
+                    + f'{render(w["body"], fig(w["dish"], w["caption_dish"], "Блюдо из рассказа «" + w["title"] + "»"), w["tables"])}{"" if c["sign"] == "last" and nxt else signature(w["written"], w["revised"], w["until"])}{here}{tail}</article>{nav}')
             wtitle = (f'{w["title"]} — {AUTHOR}' if w["title"] == short
                       else f'{w["title"]} — {short} — {AUTHOR}')
-            key = f'{c["slug"]}/{w["slug"]}'
             desc = snippet(w["body"]) or f'{w["title"]}: из сборника «{c["title"]}»'
             if not c["hidden"]:  # скрытым дата появления ставится, когда их откроют
                 published.setdefault(key, today)
@@ -722,6 +845,21 @@ def main():
                      ld={"@context": "https://schema.org", "@type": "CreativeWork", "name": w["title"],
                          "inLanguage": "ru", "author": PERSON, "isAccessibleForFree": True,
                          "isPartOf": {"@type": "Book", "name": c["title"], "url": f'{BASE}{c["slug"]}/'}}))
+
+    # «Своим»: скрытая страница со ссылками на полные версии платных книг и на скрытые книги
+    own = [(c, f'{c["full"]}/') for c in cols if c["paid"]] + \
+          [(c, f'{c["slug"]}/') for c in cols if c["hidden"] and not c["mirror"] and not c["paid"]]
+    own.sort(key=lambda x: x[0]["dir"])
+    items = "".join(
+        f'<li><a href="{href}">{html.escape(c["title"])}</a><span class="min">'
+        + ("на BAbook" if c["babook"] else "скоро на BAbook" if c["paid"] else "пока не на сайте")
+        + "</span></li>" for c, href in own)
+    open(f"{OUT}/svoim-{FULL_KEY}.html", "w", encoding="utf-8").write(page(
+        f"Полные тексты — {AUTHOR}",
+        '<article class="plain"><h1>Полные тексты</h1>'
+        '<p>Страница для своих: здесь платные книги целиком и книги, которых ещё нет на сайте. '
+        'Правки появляются сразу. Ссылку лучше никому не пересылать.</p>'
+        f'<ul class="toc nonum">{items}</ul></article>', "", hidden=True))
 
     # отдельные страницы
     for f in sorted(os.listdir("pages")):
