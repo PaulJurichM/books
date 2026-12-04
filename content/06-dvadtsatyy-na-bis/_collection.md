@@ -4,7 +4,6 @@ shelf: homage
 place: 1
 kind: цикл
 unit: рассказ
-status: пополняется
 paid: yes
 ---
 

@@ -6,7 +6,6 @@ shelf: history
 place: 7
 kind: сборник
 unit: рассказ
-status: пополняется
 sign: last
 paid: yes
 ---
