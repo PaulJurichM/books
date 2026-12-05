@@ -818,12 +818,13 @@ def main():
             nav += (f'<a class="next" href="{nxt["slug"]}.html"><small>Дальше</small>{html.escape(nxt["title"])}</a>'
                     if nxt else f'<a class="next" href="./"><small>{"Конец фрагмента" if c["paid"] else "Конец сборника"}</small>К оглавлению</a>')
             nav += "</nav>"
+            nav_up = nav.replace('<nav class="pn">', '<nav class="pn up" aria-label="Навигация по сборнику">', 1)
             tail = ""
             if c["paid"] and i == last_open:
                 tail = cta(c, True)
             elif not c["paid"] and not c["hidden"] and (c["kind"] != "роман" or not nxt):
                 tail = rec(c)
-            body = (f'<article><h1>{html.escape(w["title"])}</h1>'
+            body = (f'{nav_up}<article><h1>{html.escape(w["title"])}</h1>'
                     f'<p class="meta">{AUTHOR} · около {w["min"]} мин чтения</p>'
                     + theme(c, "Заставка")
                     + (f'<figure><img src="{w["pic"]}" alt="{html.escape(w["caption"] or "Иллюстрация к рассказу «" + w["title"] + "»")}" loading="lazy">'
