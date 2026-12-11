@@ -2,7 +2,7 @@
 title: По нашему счёту
 shelf: home
 place: 5
-cover: images/cover-polya.jpg
+cover: images/cover-schet.jpg
 description: Тексты о времени, которое у людей отняли или подменили: письмо литвина, сидевшего в осаждённом Кремле в 1612 году, и новая версия «Сказки о потерянном времени».
 kind: сборник
 unit: рассказ
