@@ -1,5 +1,7 @@
 ---
 title: Переход, среда
+shelf: home
+place: 4
 kind: роман
 unit: глава
 years: 1991–2026
