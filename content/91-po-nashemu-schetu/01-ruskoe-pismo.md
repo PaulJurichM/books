@@ -1,5 +1,6 @@
 ---
 title: Руское письмо
+alias: na-polyakh/ruskoe-pismo
 date: 06.11.2026
 written: 2026-11
 ---

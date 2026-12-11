@@ -1,5 +1,6 @@
 ---
 title: Сказка об украденном будущем
+alias: na-polyakh/skazka-ob-ukradennom-budushchem
 date: 07.12.2026
 written: 2026-12
 ---

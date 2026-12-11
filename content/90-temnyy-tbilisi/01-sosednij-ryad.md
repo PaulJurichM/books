@@ -1,5 +1,6 @@
 ---
 title: Соседний ряд
+alias: na-polyakh
 date: 13.11.2026
 written: 2026-11
 ---
