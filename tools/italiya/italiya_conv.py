@@ -1,5 +1,6 @@
-import sys,re,os; sys.path.insert(0,'/home/claude'); from italiya_map import M,PARTS
-D='/home/claude/Books/content/31-durnoy-vozdukh'
+import sys,re,os
+H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H); from italiya_map import M,PARTS
+D=os.path.join(H,'..','..','content','31-durnoy-vozdukh')
 cap={f:c for f,_,c in M}
 for f,_,_ in M:
     src=f'{D}/raw/{f}.md'
