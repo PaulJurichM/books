@@ -1,13 +1,13 @@
 :root{
-  --bg:#f5f0e6; --paper:#fbf8f1; --ink:#25211b; --soft:#6f675a; --line:#ddd3c0;
-  --accent:#8a3a28; --fs:19px;
+  --bg:#f3f4ee; --paper:#fbfbf7; --ink:#22261f; --soft:#5f6559; --line:#dadecf;
+  --accent:#3d6a4c; --fs:19px;
 }
 :root[data-theme="dark"]{
-  --bg:#14161a; --paper:#1a1d22; --ink:#d8d2c4; --soft:#8f897c; --line:#2c3038; --accent:#d59566;
+  --bg:#131612; --paper:#1b1f1a; --ink:#e2e5dc; --soft:#9aa190; --line:#2c3229; --accent:#8fc39d;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#14161a; --paper:#1a1d22; --ink:#d8d2c4; --soft:#8f897c; --line:#2c3038; --accent:#d59566;
+    --bg:#131612; --paper:#1b1f1a; --ink:#e2e5dc; --soft:#9aa190; --line:#2c3229; --accent:#8fc39d;
   }
 }
 *{box-sizing:border-box}
@@ -184,12 +184,12 @@ main.wide .hero{max-width:36rem}
 .tch{position:absolute;top:.5rem;left:.5rem;display:flex;flex-direction:column;align-items:flex-start;gap:.25rem;
   font-family:"PT Sans",system-ui,sans-serif;font-size:.64rem;font-weight:700;line-height:1.4}
 .tch span{padding:.05rem .5rem;border-radius:999px;background:rgba(12,10,8,.72);color:#f6f1e7}
-.tch .tnew{background:#8a3a28;color:#fbf3ea}
+.tch .tnew{background:var(--accent);color:var(--paper)}
 .tplay{position:absolute;top:.35rem;right:.35rem;width:44px;height:44px;display:flex;align-items:center;
   justify-content:center;padding:0;border:1px solid rgba(255,255,255,.35);border-radius:50%;
   background:rgba(12,10,8,.6);color:#fbf3ea;cursor:pointer}
 .tplay:hover,.tplay:focus-visible{background:rgba(12,10,8,.85)}
-.tplay[aria-pressed="true"]{background:#8a3a28;border-color:#8a3a28}
+.tplay[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
 .tplay .i-pause,.tplay[aria-pressed="true"] .i-play{display:none}
 .tplay[aria-pressed="true"] .i-pause{display:block}
 /* сборник вне полок */
@@ -223,9 +223,9 @@ article ul.list,article ol.list{margin:.8rem 0 1rem 1.4em;padding:0}
 article ul.list li,article ol.list li{margin:0 0 .35rem}
 
 /* карта сборника (map.html) и ссылки на неё */
-:root{--sea:#e4e8e3;--land:#fbf8f1;--nbg:#ede6d7;--river:#8eaab6}
-:root[data-theme="dark"]{--sea:#0f1216;--land:#22262d;--nbg:#181b20;--river:#3f5f6e}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--sea:#0f1216;--land:#22262d;--nbg:#181b20;--river:#3f5f6e}}
+:root{--sea:#e3e9e6;--land:#fbfbf7;--nbg:#e8eadf;--river:#8eaab6}
+:root[data-theme="dark"]{--sea:#0e110e;--land:#222720;--nbg:#191d18;--river:#3f5f6e}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--sea:#0e110e;--land:#222720;--nbg:#191d18;--river:#3f5f6e}}
 .maplink,.onmap a{display:flex;gap:.7rem;align-items:center;text-decoration:none;color:var(--ink);
   font-family:"PT Sans",system-ui,sans-serif}
 .maplink{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:.8rem 1rem;margin:1.4rem 0 0}
