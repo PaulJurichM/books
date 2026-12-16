@@ -1,6 +1,6 @@
 ---
 title: Волчья шкура
-cover: images/cover-grev.jpg
+cover: images/cover-tetrad-1.jpg
 kind: роман
 unit: глава
 years: 1794–1799

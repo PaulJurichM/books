@@ -1,5 +1,6 @@
 ---
 title: Дурной воздух
+cover: images/cover-tetrad-2.jpg
 kind: роман
 unit: глава
 years: 1804–1810
