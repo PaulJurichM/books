@@ -587,7 +587,7 @@ def main():
         what = plural(n, UNITS[c["unit"]]) if c["unit"] in UNITS else plural(n)
         return " · ".join(x for x in (c["kind"], what, c["status"]) if x)
 
-    # «Новое на сайте»: три сборника, где тексты появлялись последними (даты из published.json)
+    # «Новое на сайте»: четыре сборника, где тексты появлялись последними (даты из published.json)
     shown = [c for c in cols if not c["hidden"]]  # скрытые сборники на главную не попадают
     fresh = []
     for c in shown:
@@ -600,7 +600,7 @@ def main():
         last = max(d for d, _, _ in dated)
         day = [w for d, _, w in dated if d == last]
         fresh.append((last, c, day))
-    fresh = sorted(fresh, key=lambda x: x[0], reverse=True)[:3]
+    fresh = sorted(fresh, key=lambda x: x[0], reverse=True)[:4]
     fresh_slugs = {c["slug"] for _, c, _ in fresh}
 
     def cover_html(c, name):
