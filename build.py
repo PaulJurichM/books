@@ -51,7 +51,7 @@ BABOOK_AUTHOR = "https://babook.org/lab/authors/1292"
 # блок «Если понравилось» в конце бесплатных текстов: все книги, уже вышедшие на BAbook
 # (babook: в _collection.md, не hidden); в HTML попадают все, а assets/site.js на каждой
 # загрузке перемешивает их и показывает RECOMMEND_SHOW случайных (без JS — первые по порядку).
-RECOMMEND_SHOW = 3
+RECOMMEND_SHOW = 4
 # версия стилей и скрипта в ссылках: меняется вместе с файлами, чтобы браузер не держал старые из кэша
 import hashlib as _h
 ASSET_V = _h.md5(b"".join(open(f"assets/{_f}", "rb").read() for _f in ("style.css", "site.js"))).hexdigest()[:8]
@@ -717,7 +717,7 @@ def main():
         return f'<aside class="bbox"><p class="bh">{head}</p><p>{text}</p>{btn}</aside>'
 
     def rec(c, prefix="../"):
-        """«Если понравилось»: книги, вышедшие на BAbook; случайные три выбирает site.js."""
+        """«Если понравилось»: книги, вышедшие на BAbook; случайные RECOMMEND_SHOW выбирает site.js."""
         seen, picks = {c["babook"]} if c["babook"] else set(), []
         for x in cols:  # дуплет («Аивани» + «Где ты был») — одна книга на BAbook, берём первую
             if x["babook"] and not x["hidden"] and x["slug"] != c["slug"] and x["babook"] not in seen:

@@ -315,9 +315,10 @@ article p.onmap{text-indent:0;margin:2rem 0 0}
 .bbtn.ghost{background:none;border:1px solid var(--accent);color:var(--accent)}
 .toc a.locked{color:var(--soft)}
 .toc a.locked:hover{color:var(--accent)}
-.rcs{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:.7rem}
-.rcs[data-show="3"] .rc:nth-child(n+4){display:none}
-.rc{width:7.5rem;text-decoration:none;color:var(--ink)}
+.rcs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;margin-top:.7rem}
+@media (max-width:420px){.rcs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rcs[data-show] .rc:nth-child(n+5),.rcs .rc[hidden]{display:none}
+.rc{text-decoration:none;color:var(--ink)}
 .rc:hover{color:var(--accent)}
 .rci{display:block;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--line)}
 .rci img,.rci .tcover{display:block;width:100%;height:100%;object-fit:cover}
