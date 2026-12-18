@@ -52,6 +52,9 @@ BABOOK_AUTHOR = "https://babook.org/lab/authors/1292"
 # (babook: в _collection.md, не hidden); в HTML попадают все, а assets/site.js на каждой
 # загрузке перемешивает их и показывает RECOMMEND_SHOW случайных (без JS — первые по порядку).
 RECOMMEND_SHOW = 3
+# версия стилей и скрипта в ссылках: меняется вместе с файлами, чтобы браузер не держал старые из кэша
+import hashlib as _h
+ASSET_V = _h.md5(b"".join(open(f"assets/{_f}", "rb").read() for _f in ("style.css", "site.js"))).hexdigest()[:8]
 
 
 def read(path):
@@ -245,7 +248,7 @@ def page(title, content, root, crumbs="", wide=False, url=None, desc="", image="
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{root}assets/style.css">
+<link rel="stylesheet" href="{root}assets/style.css?v={ASSET_V}">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
@@ -269,7 +272,7 @@ def page(title, content, root, crumbs="", wide=False, url=None, desc="", image="
 <footer>
   <p>© {AUTHOR}, 2026. Читать можно свободно. <a href="{root}ekranizaciya.html">Экранизация и права</a> · <a href="{BASE}feed.xml">RSS</a> · <a href="/">malari.me</a></p>
 </footer>
-<script src="{root}assets/site.js"></script>
+<script src="{root}assets/site.js?v={ASSET_V}"></script>
 <script data-goatcounter="https://malari.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

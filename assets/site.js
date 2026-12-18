@@ -72,6 +72,7 @@
     for (var j = cards.length - 1; j > 0; j--) {
       var x = Math.floor(Math.random() * (j + 1)), t = cards[j]; cards[j] = cards[x]; cards[x] = t;
     }
-    for (var j = 0; j < cards.length; j++) box.appendChild(cards[j]);
+    var show = +box.getAttribute('data-show') || cards.length;
+    for (var j = 0; j < cards.length; j++) { cards[j].hidden = j >= show; box.appendChild(cards[j]); }
   }
 })();
