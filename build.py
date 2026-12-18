@@ -48,15 +48,10 @@ EXTRA = ("От автора", "Предисловие", "Послесловие"
 FRAGMENT = 0.2
 FULL_KEY = "i0ha8mg7"
 BABOOK_AUTHOR = "https://babook.org/lab/authors/1292"
-# блок «Если понравилось» в конце бесплатных текстов: полка сборника → платные книги (по порядку)
-RECOMMEND = {
-    "history": ("tiflisskie-dnevniki", "pitomnik", "chiatura"),
-    "oxford": ("tiflisskie-dnevniki", "pitomnik", "chiatura"),
-    "homage": ("tiflisskie-dnevniki", "chiatura", "pitomnik"),
-    "dark": ("pitomnik", "chiatura", "kurs-lecheniya-24-dnya"),
-    "home": ("tiflisskie-dnevniki", "pitomnik", "chiatura"),
-    "": ("pitomnik", "tiflisskie-dnevniki", "chiatura"),
-}
+# блок «Если понравилось» в конце бесплатных текстов: все книги, уже вышедшие на BAbook
+# (babook: в _collection.md, не hidden); в HTML попадают все, а assets/site.js на каждой
+# загрузке перемешивает их и показывает RECOMMEND_SHOW случайных (без JS — первые по порядку).
+RECOMMEND_SHOW = 3
 
 
 def read(path):
@@ -719,9 +714,12 @@ def main():
         return f'<aside class="bbox"><p class="bh">{head}</p><p>{text}</p>{btn}</aside>'
 
     def rec(c, prefix="../"):
-        """«Если понравилось»: до трёх книг с BAbook по полке бесплатного сборника."""
-        picks = [by_slug[s] for s in RECOMMEND.get(c["shelf"], RECOMMEND[""])
-                 if s in by_slug and by_slug[s]["babook"] and s != c["slug"]][:3]
+        """«Если понравилось»: книги, вышедшие на BAbook; случайные три выбирает site.js."""
+        seen, picks = {c["babook"]} if c["babook"] else set(), []
+        for x in cols:  # дуплет («Аивани» + «Где ты был») — одна книга на BAbook, берём первую
+            if x["babook"] and not x["hidden"] and x["slug"] != c["slug"] and x["babook"] not in seen:
+                seen.add(x["babook"])
+                picks.append(x)
         if not picks:
             return ""
         cards = "".join(
@@ -730,7 +728,7 @@ def main():
         return ('<aside class="rec"><p class="bh">Если понравилось</p>'
                 '<p>Мои книги в Лаборатории BAbook: начало можно прочитать здесь, на сайте, '
                 'а целиком — там. Каждая покупка помогает мне писать дальше.</p>'
-                f'<div class="rcs">{cards}</div></aside>')
+                f'<div class="rcs" data-show="{RECOMMEND_SHOW}">{cards}</div></aside>')
 
     # сборники и рассказы
     feed = []

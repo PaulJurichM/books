@@ -316,6 +316,7 @@ article p.onmap{text-indent:0;margin:2rem 0 0}
 .toc a.locked{color:var(--soft)}
 .toc a.locked:hover{color:var(--accent)}
 .rcs{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:.7rem}
+.rcs[data-show="3"] .rc:nth-child(n+4){display:none}
 .rc{width:7.5rem;text-decoration:none;color:var(--ink)}
 .rc:hover{color:var(--accent)}
 .rci{display:block;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--line)}

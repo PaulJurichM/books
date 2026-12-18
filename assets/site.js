@@ -65,4 +65,13 @@
     var a = m[i].getAttribute('data-u') + '@' + m[i].getAttribute('data-d');
     m[i].innerHTML = '<a href="mailto:' + a + '">' + a + '</a>';
   }
+  // «Если понравилось»: перемешать книги с BAbook и показать несколько случайных
+  var rs = document.querySelectorAll('.rcs[data-show]');
+  for (var k = 0; k < rs.length; k++) {
+    var box = rs[k], cards = Array.prototype.slice.call(box.children);
+    for (var j = cards.length - 1; j > 0; j--) {
+      var x = Math.floor(Math.random() * (j + 1)), t = cards[j]; cards[j] = cards[x]; cards[x] = t;
+    }
+    for (var j = 0; j < cards.length; j++) box.appendChild(cards[j]);
+  }
 })();
