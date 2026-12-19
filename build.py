@@ -505,7 +505,8 @@ def main():
                      "kind": cmeta.get("kind", ""), "unit": cmeta.get("unit", ""),
                      "years": cmeta.get("years", ""), "status": cmeta.get("status", ""),
                      "count_prefix": cmeta.get("count_prefix", ""),
-                     # sign: last — подпись «Тбилиси, месяц год» только у последнего текста сборника
+                     # sign: last — подпись «Тбилиси, месяц год» только у последнего текста сборника;
+                     # sign: author — только у «От автора» (и других EXTRA), под рассказами подписи нет
                      "sign": cmeta.get("sign", ""),
                      # hidden: yes — сборник только по прямой ссылке (для первых читателей):
                      # нет на главной, в «Новом», в карте сайта и RSS, страницы закрыты от поиска
@@ -831,7 +832,7 @@ def main():
                     + (f'<figure><img src="{w["pic"]}" alt="{html.escape(w["caption"] or "Иллюстрация к рассказу «" + w["title"] + "»")}" loading="lazy">'
                        + (f'<figcaption>{html.escape(w["caption"])}</figcaption>' if w["caption"] else "") + "</figure>"
                        if w["pic"] else "")
-                    + f'{render(w["body"], fig(w["dish"], w["caption_dish"], "Блюдо из рассказа «" + w["title"] + "»"), w["tables"])}{"" if c["sign"] == "last" and nxt else signature(w["written"], w["revised"], w["until"])}{here}{tail}</article>{nav}')
+                    + f'{render(w["body"], fig(w["dish"], w["caption_dish"], "Блюдо из рассказа «" + w["title"] + "»"), w["tables"])}{"" if (c["sign"] == "last" and nxt) or (c["sign"] == "author" and w["title"] not in EXTRA) else signature(w["written"], w["revised"], w["until"])}{here}{tail}</article>{nav}')
             wtitle = (f'{w["title"]} — {AUTHOR}' if w["title"] == short
                       else f'{w["title"]} — {short} — {AUTHOR}')
             desc = snippet(w["body"]) or f'{w["title"]}: из сборника «{c["title"]}»'
