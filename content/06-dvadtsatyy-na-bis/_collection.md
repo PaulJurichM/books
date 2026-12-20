@@ -4,7 +4,7 @@ shelf: homage
 place: 1
 kind: цикл
 unit: рассказ
-paid: yes
+babook: https://babook.org/lab/products/2378-2971
 sign: author
 ---
 
