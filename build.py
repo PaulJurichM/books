@@ -39,6 +39,8 @@ EXTRA = ("От автора", "Предисловие", "Послесловие"
 # Платные книги (Лаборатория BAbook). В _collection.md:
 #   babook: https://babook.org/lab/products/…  — книга вышла на BAbook;
 #   paid: yes (без babook)                      — книга готовится к выходу, на сайте «скоро на BAbook».
+#   open: yes (вместе с paid: yes)              — книга открыта целиком до выхода на BAbook; как только
+#                                                 появляется babook:, строка не действует — снова фрагмент.
 # На открытом сайте у платной книги ознакомительный фрагмент: первые тексты по порядку, примерно
 # FRAGMENT объёма по словам (как у Литреса — не больше четверти книги), всегда целыми главами.
 # «fragment: N» в _collection.md задаёт число открытых текстов вручную. Остальные главы на сайте —
@@ -499,6 +501,8 @@ def main():
                      "babook": cmeta.get("babook", ""),
                      "paid": bool(cmeta.get("babook", "") or cmeta.get("paid", "")),
                      "fragment": int(cmeta.get("fragment", "0") or 0), "mirror": "", "works": works, "map": smap,
+                     # open: yes — целиком на сайте, пока книга не вышла на BAbook
+                     "free": bool(cmeta.get("open", "") and cmeta.get("paid", "") and not cmeta.get("babook", "")),
                      "theme": theme, "cover": cover, "desc": cmeta.get("description", ""),
                      # место на главной (см. SHELVES) и подпись плитки
                      "shelf": cmeta.get("shelf", ""), "place": float(cmeta.get("place", "0") or 0),
@@ -531,7 +535,7 @@ def main():
                     break
                 acc, n = acc + w["words"], n + 1
         c["open"] = {w["slug"] for w in reads[:n]}
-        m = dict(c, slug=f'{c["slug"]}-{FULL_KEY}', hidden=True, paid=False, babook="", mirror=c["slug"],
+        m = dict(c, slug=f'{c["slug"]}-{FULL_KEY}', hidden=True, paid=False, free=False, babook="", mirror=c["slug"],
                  works=[dict(w, alias="") for w in c["works"]], open={w["slug"] for w in reads})
         c["full"] = m["slug"]
         for x in ("images", "cover.jpg"):
@@ -542,6 +546,8 @@ def main():
                 os.makedirs(f"{OUT}/{m['slug']}", exist_ok=True)
                 shutil.copy(src, f"{OUT}/{m['slug']}/{x}")
         cols.append(m)
+        if c["free"]:  # открыта до выхода: ведёт себя как бесплатная, но с плашкой о будущем выходе
+            c["open"], c["paid"] = {w["slug"] for w in reads}, False
     by_slug = {c["slug"]: c for c in cols}
 
     # главная тема цикла: копия трека и плеер на страницах сборника
@@ -620,6 +626,7 @@ def main():
             badges = ((f'<span class="ty">{html.escape(c["years"])}</span>' if c["years"] else "")
                       + ('<span class="tnew">новое</span>' if c["slug"] in fresh_slugs else "")
                       + ('<span class="tbb">на BAbook</span>' if c["babook"] else
+                         '<span class="tbb">открыто до выхода</span>' if c["free"] else
                          '<span class="tbb soon">скоро на BAbook</span>' if c["paid"] else ""))
             badges = f'<span class="tch">{badges}</span>' if badges else ""
         play = (f'<button class="tplay" type="button" data-src="{c["slug"]}/theme.mp3" aria-pressed="false" '
@@ -681,8 +688,9 @@ def main():
 
     parts = ['<section class="hero"><h1>Проза</h1>'
              '<p>Сборники повестей и рассказов. Читать можно бесплатно и без регистрации, '
-             'с телефона или с большого экрана, при свете и в темноте. У книг, которые выходят '
-             'в Лаборатории BAbook, здесь открыто начало, а целиком они — там.</p></section>',
+             'с телефона или с большого экрана, при свете и в темноте. У книг, которые вышли '
+             'в Лаборатории BAbook, здесь открыто начало, а целиком они — там. Часть будущих книг '
+             'до выхода открыта целиком.</p></section>',
              '<section class="fresh" aria-labelledby="fresh-h"><h2 class="kick" id="fresh-h">Новое на сайте</h2>'
              '<div class="fr">' + "\n".join(fcards) + '</div></section>',
              '<div class="bar"><nav class="chips" id="chips" aria-label="Полки">' + "".join(chips) + '</nav>'
@@ -708,6 +716,12 @@ def main():
                 "и дать писать дальше; отзыв и репост тоже очень помогают.")
             btn = (f'<a class="bbtn" href="{html.escape(c["babook"])}" target="_blank" rel="noopener">'
                    'Читать целиком на BAbook</a>')
+        elif c["free"]:
+            head = "Открыто до выхода на BAbook"
+            text = ("Книга готовится к выходу в Лаборатории BAbook. До выхода её можно прочитать здесь "
+                    "целиком и бесплатно, потом на сайте останется только начало.")
+            btn = (f'<a class="bbtn ghost" href="{BABOOK_AUTHOR}" target="_blank" rel="noopener">'
+                   'Мои книги на BAbook</a>')
         else:
             head = "Скоро на BAbook"
             text = ("Книга готовится к выходу в Лаборатории BAbook. "
@@ -751,7 +765,7 @@ def main():
                      desc=f'Карта сборника «{c["title"]}»: где происходят рассказы, фото мест и блюд.',
                      image=f"{c['slug']}/cover.jpg" if c["cover"] else ""))
         locked = {w["slug"] for w in c["works"] if not w["url"]} - c["open"]
-        box = cta(c) if c["paid"] else ""
+        box = cta(c) if c["paid"] or c["free"] else ""
         body = (f'<h1>{html.escape(c["title"])}</h1>{theme(c, "Включите перед чтением — как заставку сериала")}{about}{box}{mapl}'
                 f'{toc(c["works"], "", "toc", locked)}' + (cta(c, True) if c["paid"] else ""))
         crumbs = '<p class="crumbs"><a href="../">Все сборники</a></p>'
@@ -850,12 +864,12 @@ def main():
                          "isPartOf": {"@type": "Book", "name": c["title"], "url": f'{BASE}{c["slug"]}/'}}))
 
     # «Своим»: скрытая страница со ссылками на полные версии платных книг и на скрытые книги
-    own = [(c, f'{c["full"]}/') for c in cols if c["paid"]] + \
-          [(c, f'{c["slug"]}/') for c in cols if c["hidden"] and not c["mirror"] and not c["paid"]]
+    own = [(c, f'{c["full"]}/') for c in cols if c["paid"] or c["free"]] + \
+          [(c, f'{c["slug"]}/') for c in cols if c["hidden"] and not c["mirror"] and not c["paid"] and not c["free"]]
     own.sort(key=lambda x: x[0]["dir"])
     items = "".join(
         f'<li><a href="{href}">{html.escape(c["title"])}</a><span class="min">'
-        + ("на BAbook" if c["babook"] else "скоро на BAbook" if c["paid"] else "пока не на сайте")
+        + ("на BAbook" if c["babook"] else "скоро на BAbook" if c["paid"] or c["free"] else "пока не на сайте")
         + "</span></li>" for c, href in own)
     open(f"{OUT}/svoim-{FULL_KEY}.html", "w", encoding="utf-8").write(page(
         f"Полные тексты — {AUTHOR}",
