@@ -8,4 +8,5 @@ kind: цикл
 unit: рассказ
 years: Древний Рим
 paid: yes
+open: yes
 ---
