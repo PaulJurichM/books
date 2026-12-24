@@ -287,7 +287,7 @@ PIN = ('<svg class="i-pin" width="22" height="22" viewBox="0 0 24 24" aria-hidde
        '<path d="M12 2.5c-3.9 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3.1-6.9-7-6.9z" '
        'fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="9.4" r="2.4" fill="currentColor"/></svg>')
 
-PERSON = {"@type": "Person", "name": AUTHOR, "alternateName": "Павел Мальков", "url": "https://malari.me/"}
+PERSON = {"@type": "Person", "name": AUTHOR, "url": "https://malari.me/"}
 
 
 def write_sitemap():
