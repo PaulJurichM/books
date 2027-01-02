@@ -1,0 +1,11 @@
+# Блоки «В ожидании Орла» (content/15-v-ozhidanii-orla)
+- B01: гл. 1–4 (01-schetovod, 02-rot, 03-usluga, 04-yacheyka) — начало части I, ознакомительный фрагмент, строже всего
+- B02: гл. 5–8 (05-zasada, 06-sukharevka, 07-list-31, 08-kanareyka) — фрагмент
+- B03: гл. 9–13 (09-podval, 10-spisok, 11-leontyevskiy, 12-tramvay, 13-pocherk) — конец части I, конец фрагмента
+- B04: гл. 14–16 (14-karaul, 15-licom-zaplakannaya, 16-sorok-shagov) — часть II, Тифлис 1903–1907
+- B05: гл. 17–19 (17-zadnie-ryady, 18-chistaya-biografiya, 19-usluga)
+- B06: гл. 20–22 (20-chelovek-po-sudebnomu, 21-hodiki, 22-chetvertyy-podezd)
+- B07: гл. 23–25 (23-ne-vmeshalsya, 24-kalitka, 25-okno-na-presne) — конец части II
+- B08: гл. 26–28 (26-rama, 27-shtabelya, 28-peredacha) — часть III «Неделя Орла»
+- B09: гл. 29–32 (29-propis, 30-dvor-s-lipoy, 31-pokrov, 32-tula)
+- B10: гл. 33–38 (33-dacha, 34-opushka, 35-list-iz-metriki, 36-oryol, 37-papka, 38-ot-avtora)
